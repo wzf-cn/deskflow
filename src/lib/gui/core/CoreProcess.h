@@ -12,6 +12,7 @@
 #include "gui/FileTail.h"
 #include "gui/config/ServerConfig.h"
 
+#include <QJsonObject>
 #include <QMutex>
 #include <QObject>
 #include <QProcess>
@@ -47,6 +48,7 @@ public:
   void applyLogLevel();
   void clearSettings();
   void retryDaemon();
+  bool sendCalibration(const QString &peer, const QJsonObject &message);
 
   // getters
   Settings::CoreMode mode() const
@@ -81,6 +83,7 @@ public:
   }
 
 Q_SIGNALS:
+  void calibrationReceived(const QString &peer, const QJsonObject &message);
   void error(deskflow::gui::CoreProcess::Error error);
   void logLine(const QString &line);
   void connectionStateChanged(deskflow::core::ConnectionState state);

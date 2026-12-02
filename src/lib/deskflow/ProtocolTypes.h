@@ -57,6 +57,9 @@ static const int16_t kProtocolMinorVersion = 8;
  */
 static const uint16_t kDefaultPort = 24800;
 
+// Bidirectional JSON calibration packet, enabled only after ECAL capability negotiation.
+inline constexpr const char *kMsgDCalibration = "DCAL%s";
+
 /**
  * @brief Maximum length for client greeting message
  *

@@ -7,6 +7,11 @@
  */
 
 #include "server/Server.h"
+#include "common/EdgeCalibration.h"
+#include "deskflow/CalibrationEvent.h"
+#include "server/ClientProxy1_0.h"
+
+#include <QJsonDocument>
 
 #include "base/IEventQueue.h"
 #include "base/Log.h"
@@ -67,6 +72,23 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
   }
 
   // install event handlers
+  m_events->addHandler(EventTypes::CalibrationSend, m_events, [this](const auto &e) {
+    const auto envelope = static_cast<CalibrationEvent *>(e.getDataObject())->message;
+    const auto peer = envelope.value("peer").toString();
+    const auto message = envelope.value("message").toObject();
+    const auto it = m_clients.find(peer.toStdString());
+    auto *proxy = it == m_clients.end() ? nullptr : dynamic_cast<ClientProxy1_0 *>(it->second);
+    const auto data = QJsonDocument(message).toJson(QJsonDocument::Compact).toStdString();
+    if (!proxy || !proxy->sendCalibration(data)) {
+      ipcSendToClient(
+          "calibration",
+          deskflow::calibration::encode(
+              {{"peer", peer},
+               {"message", QJsonObject{{"action", "unavailable"}, {"session", message.value("session")}}}}
+          )
+      );
+    }
+  });
   m_events->addHandler(EventTypes::Timer, this, [this](const auto &) { handleSwitchWaitTimeout(); });
   m_events->addHandler(EventTypes::KeyStateKeyDown, m_inputFilter, [this](const auto &e) { handleKeyDownEvent(e); });
   m_events->addHandler(EventTypes::KeyStateKeyUp, m_inputFilter, [this](const auto &e) { handleKeyUpEvent(e); });
@@ -153,6 +175,7 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
 Server::~Server()
 {
   // remove event handlers and timers
+  m_events->removeHandler(EventTypes::CalibrationSend, m_events);
   using enum EventTypes;
   m_events->removeHandler(KeyStateKeyDown, m_inputFilter);
   m_events->removeHandler(KeyStateKeyUp, m_inputFilter);
@@ -1074,6 +1097,8 @@ void Server::sendOptions(BaseClientProxy *client) const
   }
 
   // send the options
+  optionsList.push_back(kOptionEdgeCalibration);
+  optionsList.push_back(1);
   client->resetOptions();
   client->setOptions(optionsList);
 }

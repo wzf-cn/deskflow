@@ -124,6 +124,7 @@ private:
   int32_t m_dyMouse = 0;
 
   bool m_ignoreMouse = false;
+  bool m_calibrationSupported = false;
 
   KeyModifierID m_modifierTranslationTable[kKeyModifierIDLast];
 

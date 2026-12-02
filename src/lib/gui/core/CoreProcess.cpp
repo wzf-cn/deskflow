@@ -7,9 +7,12 @@
 
 #include "CoreProcess.h"
 
+#include "common/EdgeCalibration.h"
 #include "common/ExitCodes.h"
 #include "gui/ipc/CoreIpcClient.h"
+
 #include "gui/ipc/DaemonIpcClient.h"
+#include <QJsonDocument>
 
 #if defined(Q_OS_MACOS)
 #include "OSXHelpers.h"
@@ -626,6 +629,11 @@ void CoreProcess::setProcessState(ProcessState state)
 
 void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString &args)
 {
+  if (command == "calibration") {
+    const auto envelope = deskflow::calibration::decode(args);
+    Q_EMIT calibrationReceived(envelope.value("peer").toString(), envelope.value("message").toObject());
+    return;
+  }
   if (command == "connectionState") {
     const auto metaEnum = QMetaEnum::fromType<ConnectionState>();
     bool ok = false;
@@ -663,6 +671,18 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
   } else if (command == "missingKeyboardLayouts") {
     Q_EMIT missingKeyboardLayouts(args);
   }
+}
+
+bool CoreProcess::sendCalibration(const QString &peer, const QJsonObject &message)
+{
+  if (!m_coreIpcClient || !m_coreIpcClient->isConnected() || message.isEmpty() ||
+      QJsonDocument(message).toJson(QJsonDocument::Compact).size() > deskflow::calibration::kMaxMessageSize)
+    return false;
+  const auto encoded = deskflow::calibration::encode({{"peer", peer}, {"message", message}});
+  if (encoded.isEmpty())
+    return false;
+  m_coreIpcClient->sendCalibration(encoded);
+  return true;
 }
 
 bool CoreProcess::checkSecureSocket(const QString &line)

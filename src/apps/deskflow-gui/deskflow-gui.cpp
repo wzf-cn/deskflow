@@ -16,6 +16,7 @@
 #include "gui/MainWindow.h"
 #include "gui/Messages.h"
 #include "gui/StyleUtils.h"
+#include "gui/dialogs/EdgeCalibrationDialog.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -77,6 +78,10 @@ int main(int argc, char *argv[])
   parser.addOption(helpOption);
   parser.addOption(versionOption);
   parser.addOption(resetOption);
+  const QCommandLineOption calibrationPreview(
+      "edge-calibration-preview", "Preview edge calibration without starting a core or changing settings"
+  );
+  parser.addOption(calibrationPreview);
   parser.parse(QCoreApplication::arguments());
 
   if (!parser.errorText().isEmpty()) {
@@ -92,6 +97,18 @@ int main(int argc, char *argv[])
 
   if (parser.isSet(versionOption)) {
     QTextStream(stdout) << kHeader << kCopyright << Qt::endl;
+    return s_exitSuccess;
+  }
+
+  if (parser.isSet(calibrationPreview)) {
+    deskflow::calibration::Link link;
+    link.source = "Desktop";
+    link.target = "Laptop";
+    link.edge = "left";
+    link.remote = {10, 90};
+    link.fullEdge = false;
+    EdgeCalibrationDialog dialog(link, nullptr);
+    dialog.exec();
     return s_exitSuccess;
   }
 

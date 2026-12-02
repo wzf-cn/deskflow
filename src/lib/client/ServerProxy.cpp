@@ -7,6 +7,10 @@
  */
 
 #include "client/ServerProxy.h"
+#include "common/EdgeCalibration.h"
+#include "deskflow/CalibrationEvent.h"
+#include "deskflow/CalibrationProtocol.h"
+#include "deskflow/ipc/CoreIpc.h"
 
 #include "base/IEventQueue.h"
 #include "base/Log.h"
@@ -47,11 +51,20 @@ ServerProxy::ServerProxy(Client *client, deskflow::IStream *stream, IEventQueue 
   });
 
   // send heartbeat
+  m_events->addHandler(EventTypes::CalibrationSend, m_events, [this](const auto &e) {
+    if (!m_calibrationSupported)
+      return;
+    const auto message = static_cast<CalibrationEvent *>(e.getDataObject())->message.value("message").toObject();
+    const auto data = QJsonDocument(message).toJson(QJsonDocument::Compact).toStdString();
+    if (!message.isEmpty() && data.size() <= deskflow::calibration::kMaxMessageSize)
+      ProtocolUtil::writef(m_stream, kMsgDCalibration, &data);
+  });
   setKeepAliveRate(kKeepAliveRate);
 }
 
 ServerProxy::~ServerProxy()
 {
+  m_events->removeHandler(EventTypes::CalibrationSend, m_events);
   setKeepAliveRate(-1.0);
   m_events->removeHandler(EventTypes::StreamInputReady, m_stream->getEventTarget());
   m_events->removeHandler(EventTypes::ClipboardSending, this);
@@ -215,6 +228,11 @@ ServerProxy::ConnectionResult ServerProxy::handleMessage(const uint8_t *code)
 
 ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
 {
+  if (memcmp(code, kMsgDCalibration, 4) == 0 && m_calibrationSupported) {
+    const auto message = deskflow::calibration::readMessage(m_stream);
+    ipcSendToClient("calibration", deskflow::calibration::encode({{"message", message}}));
+    return ConnectionResult::Okay;
+  }
   using enum ConnectionResult;
 
   if (memcmp(code, kMsgDMouseMove, 4) == 0) {
@@ -767,6 +785,13 @@ void ServerProxy::setOptions()
   }
 
   // forward
+  for (size_t i = 0; i + 1 < options.size(); i += 2) {
+    if (options[i] == kOptionEdgeCalibration && options[i + 1] == 1 && !m_calibrationSupported) {
+      m_calibrationSupported = true;
+      const std::string available = "{\"action\":\"available\"}";
+      ProtocolUtil::writef(m_stream, kMsgDCalibration, &available);
+    }
+  }
   m_client->setOptions(options);
 
   // update modifier table

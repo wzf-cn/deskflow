@@ -10,6 +10,14 @@ and work seamlessly between them.
 It's like a software KVM (but without the video).
 TLS encryption is enabled by default. Wayland is supported. Clipboard sharing is supported.
 
+## Edge calibration in this fork
+
+The `feature/edge-calibration` branch adds native four-marker screen alignment,
+calibrated-region and full-edge proportional crossing, and live markers over the
+existing Deskflow connection. Open **Configure Server → Calibrate screen edges…**.
+See the [usage and limitations](../docs/EdgeCalibration.md) (中文). Live markers
+currently require one active monitor per computer and this build on both ends.
+
 > [!TIP]
 >
 > **Chat with us**

@@ -52,7 +52,7 @@ bool ServerConfig::save(const QString &fileName) const
 bool ServerConfig::operator==(const ServerConfig &sc) const
 {
   return m_computers == sc.m_computers && //
-         m_Hotkeys == sc.m_Hotkeys;       //
+         m_Hotkeys == sc.m_Hotkeys && m_calibrations == sc.m_calibrations;
 }
 
 void ServerConfig::save(QFile &file) const
@@ -98,6 +98,13 @@ void ServerConfig::commit()
   }
   settings().endArray();
 
+  settings().beginWriteArray("edgeCalibrations");
+  for (int i = 0; i < m_calibrations.size(); ++i) {
+    settings().setArrayIndex(i);
+    settings().setValue("link", deskflow::calibration::encode(m_calibrations[i].json()));
+  }
+  settings().endArray();
+
   settings().endGroup();
 }
 
@@ -134,6 +141,17 @@ void ServerConfig::recall()
   }
   settings().endArray();
 
+  m_calibrations.clear();
+  const int count = settings().beginReadArray("edgeCalibrations");
+  for (int i = 0; i < count; ++i) {
+    settings().setArrayIndex(i);
+    const auto link =
+        deskflow::calibration::Link::fromJson(deskflow::calibration::decode(settings().value("link").toString()));
+    if (link.valid())
+      m_calibrations.append(link);
+  }
+  settings().endArray();
+
   settings().endGroup();
 }
 
@@ -164,8 +182,20 @@ QTextStream &operator<<(QTextStream &outStream, const ServerConfig &config)
       outStream << "\t" << computer.name() << ":\n";
       for (const auto &neighbour : std::as_const(neighbourDirs)) {
         int idx = config.adjacentComputerIndex(i, neighbour.x, neighbour.y);
-        if (idx != -1 && !config.computers()[idx].isNull())
-          outStream << "\t\t" << neighbour.name << " = " << config.computers()[idx].name() << Qt::endl;
+        if (idx != -1 && !config.computers()[idx].isNull()) {
+          const auto target = config.computers()[idx].name();
+          QString text = QStringLiteral("%1 = %2").arg(neighbour.name, target);
+          for (const auto &link : config.m_calibrations) {
+            if (link.source == computer.name() && link.target == target && link.edge == neighbour.name)
+              text = link.text();
+            else if (
+                link.target == computer.name() && link.source == target &&
+                deskflow::calibration::opposite(link.edge) == neighbour.name
+            )
+              text = link.text(true);
+          }
+          outStream << "\t\t" << text << Qt::endl;
+        }
       }
     }
     i++;
@@ -232,6 +262,42 @@ bool ServerConfig::isFull() const
   }
 
   return isFull;
+}
+
+QList<deskflow::calibration::Link> ServerConfig::calibrationLinks() const
+{
+  QList<deskflow::calibration::Link> links;
+  for (int i = 0; i < computers().size(); ++i) {
+    if (computers()[i].name() != getServerName())
+      continue;
+    for (const auto &neighbour : neighbourDirs) {
+      const int idx = adjacentComputerIndex(i, neighbour.x, neighbour.y);
+      if (idx < 0 || computers()[idx].isNull())
+        continue;
+      deskflow::calibration::Link link;
+      link.source = getServerName();
+      link.target = computers()[idx].name();
+      link.edge = neighbour.name;
+      for (const auto &saved : m_calibrations)
+        if (saved.source == link.source && saved.target == link.target && saved.edge == link.edge)
+          link = saved;
+      links.append(link);
+    }
+  }
+  return links;
+}
+
+void ServerConfig::setCalibration(const deskflow::calibration::Link &link)
+{
+  if (!link.valid())
+    return;
+  for (auto &saved : m_calibrations) {
+    if (saved.source == link.source && saved.target == link.target && saved.edge == link.edge) {
+      saved = link;
+      return;
+    }
+  }
+  m_calibrations.append(link);
 }
 
 bool ServerConfig::computerExists(const QString &computerName) const

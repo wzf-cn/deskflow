@@ -20,6 +20,10 @@ public:
   explicit CoreIpcClient(QObject *parent = nullptr);
 
   void sendStop();
+  void sendCalibration(const QString &message)
+  {
+    sendMessage(QStringLiteral("calibration=") + message);
+  }
 
 Q_SIGNALS:
   void commandReceived(const QString &command, const QString &args);

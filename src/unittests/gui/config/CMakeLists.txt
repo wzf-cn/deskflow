@@ -7,3 +7,10 @@ create_test(
   SOURCE ComputerTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/gui"
 )
+
+create_test(
+  NAME EdgeCalibrationTests
+  DEPENDS gui
+  SOURCE EdgeCalibrationTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/gui"
+)

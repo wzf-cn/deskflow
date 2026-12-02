@@ -337,6 +337,104 @@ p, li { white-space: pre-wrap; }
     </message>
 </context>
 <context>
+    <name>EdgeCalibrationDialog</name>
+    <message>
+        <source>Edge calibration</source>
+        <translation>屏幕边缘校准</translation>
+    </message>
+    <message>
+        <source>Align the blue markers, then the orange markers, at the same physical height on both screens.</source>
+        <translation>先对齐两块屏幕上的蓝色标线，再对齐橙色标线，使同色标线位于相同物理高度。</translation>
+    </message>
+    <message>
+        <source>Align the blue markers, then the orange markers, at the same physical horizontal position on both screens.</source>
+        <translation>先对齐两块屏幕上的蓝色标线，再对齐橙色标线，使同色标线位于相同物理水平位置。</translation>
+    </message>
+    <message>
+        <source>Calibrated region only</source>
+        <translation>校准区域穿越</translation>
+    </message>
+    <message>
+        <source>Entire edge (proportional)</source>
+        <translation>整条边按比例穿越</translation>
+    </message>
+    <message>
+        <source>This computer — blue</source>
+        <translation>本机蓝色标线</translation>
+    </message>
+    <message>
+        <source>This computer — orange</source>
+        <translation>本机橙色标线</translation>
+    </message>
+    <message>
+        <source>Other computer — blue</source>
+        <translation>另一台电脑蓝色标线</translation>
+    </message>
+    <message>
+        <source>Other computer — orange</source>
+        <translation>另一台电脑橙色标线</translation>
+    </message>
+    <message>
+        <source>Green marks the crossing area. Full-edge mode keeps all four calibration positions.</source>
+        <translation>绿色表示可穿越区域。切换为整条边穿越后，仍保留四条标线的位置。</translation>
+    </message>
+    <message>
+        <source>Show markers on both computers</source>
+        <translation>在两台电脑上显示标线</translation>
+    </message>
+    <message>
+        <source>Preview on this screen</source>
+        <translation>在本屏预览</translation>
+    </message>
+    <message>
+        <source>The other computer did not respond. Run this Deskflow build on both computers.</source>
+        <translation>另一台电脑未响应。请确保两台电脑均运行支持此功能的 Deskflow 版本。</translation>
+    </message>
+    <message>
+        <source>Live markers currently require one active monitor per computer. Use the preview and percentages for a virtual desktop.</source>
+        <translation>实时标线目前要求每台电脑只有一个活动显示器。虚拟桌面请使用预览和百分比设置。</translation>
+    </message>
+    <message>
+        <source>Calibration finished. Review the ranges and save.</source>
+        <translation>校准已结束，请检查区间并保存。</translation>
+    </message>
+    <message>
+        <source>Waiting for the other computer…</source>
+        <translation>正在等待另一台电脑…</translation>
+    </message>
+    <message>
+        <source>Start Deskflow and connect the other computer before showing live markers.</source>
+        <translation>请先启动 Deskflow 并连接另一台电脑，再显示实时标线。</translation>
+    </message>
+    <message>
+        <source>Both screens are showing markers. Finish with Esc, then save the server configuration.</source>
+        <translation>两块屏幕正在显示标线。按 Esc 结束，然后保存服务器配置。</translation>
+    </message>
+    <message>
+        <source>The other computer needs this Deskflow build and an open GUI.</source>
+        <translation>另一台电脑需要运行支持此功能的 Deskflow 版本，并保持图形界面开启。</translation>
+    </message>
+</context>
+<context>
+    <name>EdgeMarkers</name>
+    <message>
+        <source>Edge alignment markers for %1</source>
+        <translation>%1 的屏幕边缘标线</translation>
+    </message>
+    <message>
+        <source>Deskflow edge calibration</source>
+        <translation>Deskflow 屏幕边缘校准</translation>
+    </message>
+    <message>
+        <source>Finish calibration (Esc)</source>
+        <translation>结束校准（Esc）</translation>
+    </message>
+    <message>
+        <source>Align matching colors. Drag or use arrow keys (1 logical pixel). Shift: 10 pixels. Space: next marker.</source>
+        <translation>对齐同色标线。拖动或用方向键微调一个逻辑像素；Shift 加方向键移动十个像素；空格切换标线。</translation>
+    </message>
+</context>
+<context>
     <name>FingerprintDialog</name>
     <message>
         <source>Local Fingerprints</source>
@@ -1088,6 +1186,22 @@ Enabling this setting will disable the server config GUI.</source>
     <message>
         <source>Config file path</source>
         <translation>配置文件路径</translation>
+    </message>
+    <message>
+        <source>Calibrate screen edges…</source>
+        <translation>校准屏幕边缘…</translation>
+    </message>
+    <message>
+        <source>Edge calibration</source>
+        <translation>屏幕边缘校准</translation>
+    </message>
+    <message>
+        <source>Place a computer next to the server first.</source>
+        <translation>请先在布局中将一台电脑放在服务器旁边。</translation>
+    </message>
+    <message>
+        <source>Other computer:</source>
+        <translation>另一台电脑：</translation>
     </message>
     <message>
         <source>%1 Configurations (*.conf);;All files (*.*)</source>

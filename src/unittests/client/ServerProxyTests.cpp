@@ -11,6 +11,7 @@
 #include "client/Client.h"
 #include "client/ServerProxy.h"
 #include "deskflow/AppUtil.h"
+#include "deskflow/CalibrationEvent.h"
 #include "deskflow/ProtocolTypes.h"
 #include "io/IStream.h"
 
@@ -49,6 +50,7 @@ public:
 class FakeStream : public deskflow::IStream
 {
 public:
+  size_t writtenBytes = 0;
   void push(const std::string &bytes)
   {
     m_chunks.push_back(bytes);
@@ -79,8 +81,9 @@ public:
     return static_cast<uint32_t>(bytesToRead);
   }
 
-  void write(const void *, uint32_t) override
+  void write(const void *, uint32_t size) override
   {
+    writtenBytes += size;
   }
 
   void flush() override
@@ -326,6 +329,24 @@ void ServerProxyTests::parseHandshakeMessage_protocolError_queuesRefusalRequest(
   QVERIFY(request->kind() == Client::DisconnectRequest::Kind::Refuse);
   QVERIFY(request->refusalReason() == deskflow::core::ConnectionRefusal::ProtocolError);
   QCOMPARE(QString::fromUtf8(request->message()), QStringLiteral("server reported a protocol error"));
+}
+
+void ServerProxyTests::calibrationWithoutCapability_doesNotWrite()
+{
+  RecordingEventQueue events;
+  FakeStream stream;
+  {
+    ServerProxy proxy(undereferenceableClient(), &stream, &events);
+    const auto writtenBefore = stream.writtenBytes;
+    Event command(
+        EventTypes::CalibrationSend, &events,
+        new CalibrationEvent({{"message", QJsonObject{{"action", "anchors"}, {"session", "test"}}}})
+    );
+    QVERIFY(events.dispatchEvent(command));
+    Event::deleteData(command);
+    QCOMPARE(stream.writtenBytes, writtenBefore);
+  }
+  QVERIFY(!events.dispatchEvent(Event(EventTypes::CalibrationSend, &events)));
 }
 
 QTEST_MAIN(ServerProxyTests)

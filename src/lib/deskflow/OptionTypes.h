@@ -57,6 +57,8 @@ static const OptionID kOptionDefaultLockToComputerState = OPTION_CODE("LTSS");
 static const OptionID kOptionDisableLockToComputer = OPTION_CODE("DLTS");
 static const OptionID kOptionClipboardSharing = OPTION_CODE("CLPS");
 static const OptionID kOptionClipboardSharingSize = OPTION_CODE("CLSZ");
+// Optional extension: old clients ignore this option and never receive DCAL packets.
+static const OptionID kOptionEdgeCalibration = OPTION_CODE("ECAL");
 //@}
 
 //! @name Computer switch corner masks

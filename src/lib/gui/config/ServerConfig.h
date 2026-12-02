@@ -9,6 +9,7 @@
 #pragma once
 
 #include "common/Constants.h"
+#include "common/EdgeCalibration.h"
 #include "common/Hotkey.h"
 #include "gui/config/ComputerConfig.h"
 #include "gui/config/ComputerList.h"
@@ -56,6 +57,8 @@ public:
   QString configFile() const;
   bool useExternalConfig() const;
   void addClient(const QString &clientName);
+  QList<deskflow::calibration::Link> calibrationLinks() const;
+  void setCalibration(const deskflow::calibration::Link &link);
 
 private:
   void recall();
@@ -85,6 +88,7 @@ private:
 
 private:
   HotkeyList m_Hotkeys;
+  QList<deskflow::calibration::Link> m_calibrations;
 
   ComputerList m_computers;
   int m_columns;

@@ -24,6 +24,9 @@ public:
 
   static CoreIpcServer &instance();
 
+Q_SIGNALS:
+  void calibrationRequested(const QString &message);
+
 private:
   void processCommand(QLocalSocket *clientSocket, const QString &command, const QStringList &parts) override;
 };

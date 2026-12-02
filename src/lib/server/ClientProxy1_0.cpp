@@ -7,6 +7,9 @@
  */
 
 #include "server/ClientProxy1_0.h"
+#include "common/EdgeCalibration.h"
+#include "deskflow/CalibrationProtocol.h"
+#include "deskflow/ipc/CoreIpc.h"
 
 #include "base/IEventQueue.h"
 #include "base/Log.h"
@@ -165,6 +168,19 @@ bool ClientProxy1_0::parseHandshakeMessage(const uint8_t *code)
 
 bool ClientProxy1_0::parseMessage(const uint8_t *code)
 {
+  if (memcmp(code, kMsgDCalibration, 4) == 0) {
+    const auto message = deskflow::calibration::readMessage(getStream());
+    if (message.value("action").toString() == "available") {
+      m_calibrationSupported = true;
+      return true;
+    }
+    if (m_calibrationSupported)
+      ipcSendToClient(
+          "calibration",
+          deskflow::calibration::encode({{"peer", QString::fromStdString(getName())}, {"message", message}})
+      );
+    return true;
+  }
   if (memcmp(code, kMsgDInfo, 4) == 0) {
     if (recvInfo()) {
       m_events->addEvent(Event(EventTypes::ComputerShapeChanged, getEventTarget()));
@@ -181,6 +197,14 @@ bool ClientProxy1_0::parseMessage(const uint8_t *code)
     return recvClipboard();
   }
   return false;
+}
+
+bool ClientProxy1_0::sendCalibration(const std::string &message)
+{
+  if (!m_calibrationSupported || message.size() > deskflow::calibration::kMaxMessageSize)
+    return false;
+  ProtocolUtil::writef(getStream(), kMsgDCalibration, &message);
+  return true;
 }
 
 void ClientProxy1_0::handleDisconnect()

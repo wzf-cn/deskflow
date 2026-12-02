@@ -8,6 +8,8 @@
 
 #include "../deskflow/MockEventQueue.h"
 #include "deskflow/AppUtil.h"
+#include "deskflow/CalibrationProtocol.h"
+#include "deskflow/ProtocolTypes.h"
 #include "io/IStream.h"
 #include "server/ClientProxy1_0.h"
 #include "server/ClientProxy1_1.h"
@@ -15,6 +17,7 @@
 #include "server/ClientProxy1_7.h"
 #include "server/ClientProxy1_8.h"
 
+#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
@@ -46,6 +49,10 @@ public:
 class CapturingStream : public deskflow::IStream
 {
 public:
+  void feed(const QByteArray &bytes)
+  {
+    m_input = bytes;
+  }
   QByteArray take()
   {
     auto bytes = m_buffer;
@@ -62,9 +69,13 @@ public:
   {
   }
 
-  uint32_t read(void *, uint32_t) override
+  uint32_t read(void *buffer, uint32_t size) override
   {
-    return 0;
+    const auto count = std::min<qsizetype>(size, m_input.size());
+    if (buffer)
+      std::memcpy(buffer, m_input.constData(), count);
+    m_input.remove(0, count);
+    return static_cast<uint32_t>(count);
   }
 
   void flush() override
@@ -86,17 +97,35 @@ public:
 
   bool isReady() const override
   {
-    return false;
+    return !m_input.isEmpty();
   }
 
   uint32_t getSize() const override
   {
-    return 0;
+    return static_cast<uint32_t>(m_input.size());
   }
 
 private:
   QByteArray m_buffer;
+  QByteArray m_input;
 };
+
+class CalibrationProxy : public ClientProxy1_0
+{
+public:
+  using ClientProxy1_0::ClientProxy1_0;
+  bool parseCalibration()
+  {
+    return parseMessage(reinterpret_cast<const uint8_t *>(kMsgDCalibration));
+  }
+};
+
+QByteArray calibrationPacket(const std::string &payload)
+{
+  CapturingStream stream;
+  ProtocolUtil::writef(&stream, kMsgDCalibration, &payload);
+  return stream.take();
+}
 
 std::unique_ptr<ClientProxy> makeProxy(int minor, deskflow::IStream *stream, IEventQueue *events)
 {
@@ -151,6 +180,46 @@ void ClientProxyTests::initTestCase()
 {
   // the 1.8 constructor reads the keyboard layouts through AppUtil::instance()
   static TestAppUtil appUtil;
+}
+
+void ClientProxyTests::calibrationCapability()
+{
+  MockEventQueue events;
+  auto *stream = new CapturingStream;
+  CalibrationProxy proxy("client", stream, &events);
+  stream->take();
+  const std::string payload = R"({"action":"ping","session":"test"})";
+  // An old client never acknowledges ECAL and must not see DCAL packets.
+  QVERIFY(!proxy.sendCalibration(payload));
+  QVERIFY(stream->take().isEmpty());
+  stream->feed(calibrationPacket(R"({"action":"available"})").mid(4));
+  QVERIFY(proxy.parseCalibration());
+  QVERIFY(proxy.sendCalibration(payload));
+  QCOMPARE(stream->take(), calibrationPacket(payload));
+  QVERIFY(!proxy.sendCalibration(std::string(deskflow::calibration::kMaxMessageSize + 1, 'x')));
+  QVERIFY(stream->take().isEmpty());
+}
+
+void ClientProxyTests::invalidCalibrationPacket_data()
+{
+  QTest::addColumn<QByteArray>("bytes");
+  QTest::newRow("short-header") << QByteArray::fromHex("0000");
+  QTest::newRow("forged-large-length") << QByteArray::fromHex("ffffffff") + "{}";
+  QTest::newRow("truncated-payload") << QByteArray::fromHex("00000020") + "{}";
+  QTest::newRow("trailing-bytes") << QByteArray::fromHex("00000002") + "{}extra";
+  QTest::newRow("oversized-packet") << calibrationPacket(std::string(4097, 'x')).mid(4);
+  QTest::newRow("invalid-json") << calibrationPacket("invalid").mid(4);
+  QTest::newRow("json-array") << calibrationPacket("[]").mid(4);
+}
+
+void ClientProxyTests::invalidCalibrationPacket()
+{
+  QFETCH(QByteArray, bytes);
+  MockEventQueue events;
+  auto *stream = new CapturingStream;
+  CalibrationProxy proxy("client", stream, &events);
+  stream->feed(bytes);
+  QVERIFY_THROWS_EXCEPTION(BadClientException, proxy.parseCalibration());
 }
 
 // These formats are frozen because shipped third-party clients parse them byte

@@ -22,6 +22,9 @@ private Q_SLOTS:
   void keyRepeat();
   void keyUp_data();
   void keyUp();
+  void calibrationCapability();
+  void invalidCalibrationPacket_data();
+  void invalidCalibrationPacket();
 
 private:
   Log m_log;

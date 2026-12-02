@@ -7,6 +7,7 @@
  */
 
 #include "ServerConfigDialog.h"
+#include "EdgeCalibrationDialog.h"
 #include "ui_ServerConfigDialog.h"
 
 #include "common/Constants.h"
@@ -19,11 +20,12 @@
 #include "gui/widgets/SettingsDialogButtonBox.h"
 
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QMessageBox>
 
 using enum ComputerConfig::SwitchCorner;
 
-ServerConfigDialog::ServerConfigDialog(QWidget *parent, ServerConfig &config)
+ServerConfigDialog::ServerConfigDialog(QWidget *parent, ServerConfig &config, deskflow::gui::CoreProcess *core)
     : QDialog(parent, Qt::WindowTitleHint | Qt::WindowSystemMenuHint),
       ui{std::make_unique<Ui::ServerConfigDialog>()},
       m_columns{Settings::value(Settings::Server::GridWidth).toInt()},
@@ -49,6 +51,36 @@ ServerConfigDialog::ServerConfigDialog(QWidget *parent, ServerConfig &config)
   if (!deskflow::platform::isWindows())
     ui->cbWin32KeepForeground->setVisible(false);
   initConnections();
+  auto *calibrate = new QPushButton(tr("Calibrate screen edges…"), this);
+  calibrate->setEnabled(!ui->groupExternalConfig->isChecked());
+  connect(ui->groupExternalConfig, &QGroupBox::toggled, calibrate, [calibrate](bool external) {
+    calibrate->setEnabled(!external);
+  });
+  ui->tabComputers->layout()->addWidget(calibrate);
+  connect(calibrate, &QPushButton::clicked, this, [this, core] {
+    const auto links = m_serverConfig.calibrationLinks();
+    if (links.isEmpty()) {
+      QMessageBox::information(this, tr("Edge calibration"), tr("Place a computer next to the server first."));
+      return;
+    }
+    int index = 0;
+    if (links.size() > 1) {
+      QStringList names;
+      for (const auto &link : links)
+        names << QStringLiteral("%1 (%2)").arg(link.target, link.edge);
+      bool ok = false;
+      const auto selected =
+          QInputDialog::getItem(this, tr("Edge calibration"), tr("Other computer:"), names, 0, false, &ok);
+      if (!ok)
+        return;
+      index = names.indexOf(selected);
+    }
+    EdgeCalibrationDialog dialog(links[index], core, this);
+    if (dialog.exec() == QDialog::Accepted) {
+      m_serverConfig.setCalibration(dialog.value());
+      setButtonBoxEnabledButtons();
+    }
+  });
 }
 
 ServerConfigDialog::~ServerConfigDialog() = default;

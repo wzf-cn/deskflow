@@ -15,6 +15,7 @@
 
 #include "dialogs/AboutDialog.h"
 #include "dialogs/ClientConfigDialog.h"
+#include "dialogs/EdgeCalibrationDialog.h"
 #include "dialogs/FingerprintDialog.h"
 #include "dialogs/HelpDialog.h"
 #include "dialogs/ServerConfigDialog.h"
@@ -84,6 +85,7 @@ MainWindow::MainWindow()
       m_networkMonitor{new NetworkMonitor(this)}
 {
   ui->setupUi(this);
+  new RemoteEdgeCalibration(&m_coreProcess, this);
 
   setWindowIcon(QIcon::fromTheme(kRevFqdnName));
 
@@ -619,7 +621,7 @@ void MainWindow::updateNetworkInfo()
 void MainWindow::serverConnectionConfigureClient(const QString &clientName)
 {
   m_serverConfigDialogVisible = true;
-  ServerConfigDialog dialog(this, m_serverConfig);
+  ServerConfigDialog dialog(this, m_serverConfig, &m_coreProcess);
   if (dialog.addClient(clientName) && dialog.exec() == QDialog::Accepted) {
     m_coreProcess.restart();
   }
@@ -1116,7 +1118,7 @@ void MainWindow::updateText()
 
 void MainWindow::showConfigureServer(const QString &message)
 {
-  ServerConfigDialog dialog(this, serverConfig());
+  ServerConfigDialog dialog(this, serverConfig(), &m_coreProcess);
   dialog.message(message);
   if ((dialog.exec() == QDialog::Accepted) && m_coreProcess.isStarted()) {
     m_coreProcess.restart();

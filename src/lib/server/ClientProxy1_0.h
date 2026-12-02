@@ -55,6 +55,8 @@ public:
   std::string getSecureInputApp() const override;
   void secureInputNotification(const std::string &app) const override;
 
+  bool sendCalibration(const std::string &message);
+
 protected:
   virtual bool parseHandshakeMessage(const uint8_t *code);
   virtual bool parseMessage(const uint8_t *code);
@@ -100,4 +102,5 @@ private:
   EventQueueTimer *m_heartbeatTimer = nullptr;
   MessageParser m_parser = &ClientProxy1_0::parseHandshakeMessage;
   IEventQueue *m_events;
+  bool m_calibrationSupported = false;
 };

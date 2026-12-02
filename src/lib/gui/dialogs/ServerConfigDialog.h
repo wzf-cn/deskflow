@@ -16,6 +16,9 @@
 
 class SettingsDialogButtonBox;
 class QItemSelection;
+namespace deskflow::gui {
+class CoreProcess;
+}
 
 namespace Ui {
 class ServerConfigDialog;
@@ -26,7 +29,7 @@ class ServerConfigDialog : public QDialog
   Q_OBJECT
 
 public:
-  ServerConfigDialog(QWidget *parent, ServerConfig &config);
+  ServerConfigDialog(QWidget *parent, ServerConfig &config, deskflow::gui::CoreProcess *core = nullptr);
   ~ServerConfigDialog() override;
   bool addClient(const QString &clientName);
   void message(const QString &message)

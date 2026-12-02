@@ -233,6 +233,9 @@ enum class EventTypes : uint32_t
   /// This event is sent whenever a clipboard chunk is transferred.
   ClipboardSending,
 
+  /// A GUI calibration command, queued onto the core thread.
+  CalibrationSend,
+
   /// Start libei
   EIConnected,
 

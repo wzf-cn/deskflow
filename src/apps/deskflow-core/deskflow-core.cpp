@@ -12,7 +12,9 @@
 #include "base/EventQueue.h"
 #include "base/Log.h"
 #include "common/Constants.h"
+#include "common/EdgeCalibration.h"
 #include "common/ExitCodes.h"
+#include "deskflow/CalibrationEvent.h"
 #include "deskflow/ClientApp.h"
 #include "deskflow/ServerApp.h"
 #include "deskflow/ipc/CoreIpcServer.h"
@@ -126,6 +128,13 @@ int main(int argc, char **argv)
       ipcServer, &deskflow::core::ipc::IpcServer::stopProcessRequested, coreApp, &App::quit, Qt::DirectConnection
   );
   ipcServer->listen();
+  QObject::connect(
+      ipcServer, &deskflow::core::ipc::CoreIpcServer::calibrationRequested, &app, [&events](const QString &encoded) {
+        const auto message = deskflow::calibration::decode(encoded);
+        if (!message.isEmpty())
+          events.addEvent(Event(EventTypes::CalibrationSend, &events, new CalibrationEvent(message)));
+      }
+  );
 
   QThread coreThread;
   QObject::connect(&coreThread, &QThread::finished, &app, &QApplication::quit);

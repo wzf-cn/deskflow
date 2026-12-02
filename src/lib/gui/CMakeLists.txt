@@ -45,6 +45,8 @@ add_library(${target} STATIC
   core/NetworkMonitor.cpp
   core/NetworkMonitor.h
   dialogs/AboutDialog.cpp
+  dialogs/EdgeCalibrationDialog.cpp
+  dialogs/EdgeCalibrationDialog.h
   dialogs/AboutDialog.h
   dialogs/AboutDialog.ui
   dialogs/ActionDialog.cpp
